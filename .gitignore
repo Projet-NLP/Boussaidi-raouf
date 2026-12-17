@@ -1,6 +1,13 @@
-# Les textes intégraux sont gardés localement ; vérifier les conditions du site avant partage.
-data/raw/
-data/processed/
+# Python environment
 .venv/
+
+# Python cache
 __pycache__/
 *.pyc
+*.pyo
+
+# IDE settings
+.vscode/
+
+# Jupyter
+.ipynb_checkpoints/

@@ -15,7 +15,6 @@ THEMES = {
     "critique_litteraire": "https://www.safahat.org/books/categories/literary.criticism/",
 }
 
-# Sélecteurs repris du scraper de référence fourni dans le dépôt de l'étudiant 2.
 LIENS_LIVRES = "li.bookCover > a[href]"
 TITRE = "article.book div.details > h2"
 AUTEUR = "article.book div.details div.author a"
@@ -31,7 +30,6 @@ MIN_CARACTERES = 500
 
 
 def get_page(url):
-    """Télécharge une page avec trois tentatives et un délai poli."""
     for essai in range(1, 4):
         try:
             response = requests.get(
@@ -53,7 +51,6 @@ def get_page(url):
 
 
 def robots_ok(url):
-    """Vérifie robots.txt avant de parcourir une catégorie."""
     parser = RobotFileParser()
     parser.set_url("https://www.safahat.org/robots.txt")
     try:
@@ -158,7 +155,6 @@ def livres_deja_faits():
 
 
 def exporter_metadata():
-    """Crée un CSV de métadonnées sans y recopier le texte intégral des livres."""
     rows = []
     if FICHIER.exists():
         with FICHIER.open(encoding="utf-8") as file:

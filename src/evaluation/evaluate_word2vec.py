@@ -1,10 +1,4 @@
-"""Entraînement et évaluation des cinq classifieurs sur les vecteurs Word2Vec.
-
-A. Test      : entraînement sur tout le train, évaluation sur le test (1/3 des livres, fixé au prétraitement).
-B. Validation croisée : K-fold stratifié par thème, uniquement sur le train. Word2Vec est ré-entraîné
-   dans chaque fold sur les livres d'apprentissage du fold (aucune fuite vers le fold de validation).
-   Les résultats sont donnés en moyenne ± écart-type sur les folds.
-"""
+import argparse
 import csv
 import os
 import time
@@ -22,7 +16,7 @@ from sklearn.neighbors import KNeighborsClassifier
 from sklearn.svm import LinearSVC
 from sklearn.tree import DecisionTreeClassifier
 
-from src.vectorization.vectorize_word2vec import charger_corpus, separer_train_test, vectoriser
+from src.vectorization.vectorize_word2vec import ARCHITECTURES, charger_corpus, separer_train_test, vectoriser
 
 INPUT = "data/processed/student_3_preprocessed.jsonl"
 OUT_DIR = "results"
@@ -31,6 +25,11 @@ N_SPLITS = 5  # nombre de folds de la validation croisée
 STUDENT_ID = "student_3"
 REPRESENTATION = "word2vec"
 METRIQUES = ["accuracy", "precision", "recall", "f1"]
+ARCH_LABELS = {"skipgram": "Skip-gram", "cbow": "CBOW"}
+
+
+def nom_representation(arch):
+    return REPRESENTATION if arch == "skipgram" else f"{REPRESENTATION}_{arch}"
 
 
 def creer_modeles():
@@ -61,11 +60,11 @@ def calculer_metriques(y_true, y_pred, matrix, positive_label):
     }
 
 
-def entrainer_et_tester(train, test, labels, verbose=True):
-    # Word2Vec est ré-entraîné uniquement sur le sous-ensemble d'apprentissage reçu.
+def entrainer_et_tester(train, test, labels, sg, representation, verbose=True):
     X_train, X_test, embedding_model, stats = vectoriser(
         [doc["tokens"] for doc in train],
         [doc["tokens"] for doc in test],
+        sg=sg,
     )
     y_train = [doc["theme"] for doc in train]
     y_test = [doc["theme"] for doc in test]
@@ -84,7 +83,7 @@ def entrainer_et_tester(train, test, labels, verbose=True):
         matrix = matrice_confusion(y_test, predictions, labels)
         row = {
             "model": name,
-            "representation": REPRESENTATION,
+            "representation": representation,
             "student_id": STUDENT_ID,
             "positive_class": positive_label,
         }
@@ -109,8 +108,7 @@ def entrainer_et_tester(train, test, labels, verbose=True):
     return results, X_train.shape[1]
 
 
-def validation_croisee(train, labels, n_splits=N_SPLITS):
-    """K-fold stratifié par thème sur le train. Retourne une liste de dicts (un par fold)."""
+def validation_croisee(train, labels, sg, representation, n_splits=N_SPLITS):
     y = [doc["theme"] for doc in train]
     n_splits = min(n_splits, min(Counter(y).values()))   # au moins 1 livre par thème et par fold
     if n_splits < 2:
@@ -121,7 +119,7 @@ def validation_croisee(train, labels, n_splits=N_SPLITS):
     for fold, (idx_train, idx_val) in enumerate(kfold.split(np.zeros(len(train)), y), start=1):
         fold_train = [train[i] for i in idx_train]
         fold_val = [train[i] for i in idx_val]
-        results, _ = entrainer_et_tester(fold_train, fold_val, labels, verbose=False)
+        results, _ = entrainer_et_tester(fold_train, fold_val, labels, sg, representation, verbose=False)
         folds.append({"fold": fold, "val_docs": fold_val, "results": results})
         resume = "  ".join(f"{r['model']}={r['accuracy']:.2f}" for r in results)
         print(f"Fold {fold}/{n_splits} (train {len(fold_train)} / val {len(fold_val)}) accuracy : {resume}")
@@ -129,7 +127,6 @@ def validation_croisee(train, labels, n_splits=N_SPLITS):
 
 
 def resumer_cv(folds):
-    """Moyenne, écart-type et matrice de confusion cumulée de chaque modèle sur les folds."""
     summary = []
     for index, name in enumerate(row["model"] for row in folds[0]["results"]):
         rows = [fold["results"][index] for fold in folds]
@@ -198,11 +195,11 @@ def ecrire_csv(filename, rows, columns):
             ])
 
 
-def sauvegarder_resultats(rows, test_docs, labels, tag):
+def sauvegarder_resultats(rows, test_docs, labels, tag, representation, arch_label):
     os.makedirs(os.path.join(OUT_DIR, "tables"), exist_ok=True)
     os.makedirs(os.path.join(OUT_DIR, "figures"), exist_ok=True)
-    table = lambda name: os.path.join(OUT_DIR, "tables", f"{STUDENT_ID}_{REPRESENTATION}_{tag}_{name}")
-    figure = lambda name: os.path.join(OUT_DIR, "figures", f"{STUDENT_ID}_{REPRESENTATION}_{tag}_{name}")
+    table = lambda name: os.path.join(OUT_DIR, "tables", f"{STUDENT_ID}_{representation}_{tag}_{name}")
+    figure = lambda name: os.path.join(OUT_DIR, "figures", f"{STUDENT_ID}_{representation}_{tag}_{name}")
 
     model_names = [row["model"] for row in rows]
     columns = ["model", "representation", "student_id", "positive_class"] + METRIQUES + [
@@ -221,7 +218,7 @@ def sauvegarder_resultats(rows, test_docs, labels, tag):
     graphique_metriques(
         model_names,
         donnees_graphique(rows),
-        f"Word2Vec, {tag} ({len(test_docs)} livres de test, {n_features} dimensions)",
+        f"Word2Vec {arch_label}, {tag} ({len(test_docs)} livres de test, {n_features} dimensions)",
         figure("comparison_metrics.png"),
     )
     graphique_confusions(
@@ -230,14 +227,14 @@ def sauvegarder_resultats(rows, test_docs, labels, tag):
     )
 
 
-def sauvegarder_cv(folds, summary, labels):
+def sauvegarder_cv(folds, summary, labels, representation, arch_label):
     os.makedirs(os.path.join(OUT_DIR, "tables"), exist_ok=True)
     os.makedirs(os.path.join(OUT_DIR, "figures"), exist_ok=True)
-    table = lambda name: os.path.join(OUT_DIR, "tables", f"{STUDENT_ID}_{REPRESENTATION}_cv_{name}")
-    figure = lambda name: os.path.join(OUT_DIR, "figures", f"{STUDENT_ID}_{REPRESENTATION}_cv_{name}")
+    table = lambda name: os.path.join(OUT_DIR, "tables", f"{STUDENT_ID}_{representation}_cv_{name}")
+    figure = lambda name: os.path.join(OUT_DIR, "figures", f"{STUDENT_ID}_{representation}_cv_{name}")
     model_names = [item["model"] for item in summary]
 
-    # résultats de chaque fold
+    
     colonnes = ["model", "fold", "n_train", "n_test"] + METRIQUES + ["train_time_s", "predict_time_s",
                                                                     "vocabulary_size", "test_oov_rate_mean"]
     lignes = [{**row, "fold": fold["fold"]} for fold in folds for row in fold["results"]]
@@ -260,7 +257,7 @@ def sauvegarder_cv(folds, summary, labels):
         model_names,
         {name: [item[f"{key}_mean"] for item in summary]
          for name, key in {"Accuracy": "accuracy", "Precision": "precision", "Recall": "recall", "F1": "f1"}.items()},
-        f"Word2Vec, validation croisée {len(folds)} folds (moyenne ± écart-type)",
+        f"Word2Vec {arch_label}, validation croisée {len(folds)} folds (moyenne ± écart-type)",
         figure("comparison_metrics.png"),
         errors={name: [item[f"{key}_std"] for item in summary]
                 for name, key in {"Accuracy": "accuracy", "Precision": "precision", "Recall": "recall", "F1": "f1"}.items()},
@@ -269,7 +266,32 @@ def sauvegarder_cv(folds, summary, labels):
                          figure("confusion_matrices.png"))
 
 
+def evaluer_architecture(arch, train, test, labels):
+    sg = ARCHITECTURES[arch][0]
+    arch_label = ARCH_LABELS[arch]
+    representation = nom_representation(arch)
+    print(f"\n{'#' * 64}\n# Word2Vec {arch_label} (sg={sg}) -> fichiers : {STUDENT_ID}_{representation}_*\n{'#' * 64}")
+
+    print("\n=== A. Train / test ===")
+    test_results, _ = entrainer_et_tester(train, test, labels, sg, representation)
+    sauvegarder_resultats(test_results, test, labels, "test", representation, arch_label)
+
+    print(f"\n=== B. Validation croisée stratifiée sur le train ({N_SPLITS} folds, Word2Vec ré-entraîné à chaque fold) ===")
+    folds = validation_croisee(train, labels, sg, representation)
+    summary = resumer_cv(folds)
+    print(f"\n{'Modèle':<20} {'Accuracy':>16} {'F1':>16}")
+    for item in summary:
+        print(f"{item['model']:<20} {item['accuracy_mean']:.3f} ± {item['accuracy_std']:.3f}   "
+              f"{item['f1_mean']:.3f} ± {item['f1_std']:.3f}")
+    sauvegarder_cv(folds, summary, labels, representation, arch_label)
+
+
 def main():
+    parser = argparse.ArgumentParser(description="Évaluation des classifieurs sur les vecteurs Word2Vec.")
+    parser.add_argument("--arch", choices=["skipgram", "cbow", "both"], default="both",
+                        help="architecture Word2Vec à évaluer (défaut : both)")
+    args = parser.parse_args()
+
     docs = charger_corpus(INPUT)
     train, test = separer_train_test(docs)
     labels = sorted({doc["theme"] for doc in docs})
@@ -279,18 +301,8 @@ def main():
     print(f"{len(docs)} documents : train {len(train)} / test {len(test)} | thèmes : {labels}")
     print(f"Classe positive pour Precision / Recall / F1 : {labels[1]}")
 
-    print("\n=== A. Train / test ===")
-    test_results, _ = entrainer_et_tester(train, test, labels)
-    sauvegarder_resultats(test_results, test, labels, "test")
-
-    print(f"\n=== B. Validation croisée stratifiée sur le train ({N_SPLITS} folds, Word2Vec ré-entraîné à chaque fold) ===")
-    folds = validation_croisee(train, labels)
-    summary = resumer_cv(folds)
-    print(f"\n{'Modèle':<20} {'Accuracy':>16} {'F1':>16}")
-    for item in summary:
-        print(f"{item['model']:<20} {item['accuracy_mean']:.3f} ± {item['accuracy_std']:.3f}   "
-              f"{item['f1_mean']:.3f} ± {item['f1_std']:.3f}")
-    sauvegarder_cv(folds, summary, labels)
+    for arch in (list(ARCHITECTURES) if args.arch == "both" else [args.arch]):
+        evaluer_architecture(arch, train, test, labels)
 
     print(f"\nRésultats sauvegardés dans {OUT_DIR}/")
 

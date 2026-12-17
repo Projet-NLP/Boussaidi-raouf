@@ -1,0 +1,206 @@
+{
+  "train": [
+    {
+      "id": "24060925",
+      "theme": "politique"
+    },
+    {
+      "id": "27197141",
+      "theme": "politique"
+    },
+    {
+      "id": "68096209",
+      "theme": "politique"
+    },
+    {
+      "id": "29174713",
+      "theme": "politique"
+    },
+    {
+      "id": "95130464",
+      "theme": "politique"
+    },
+    {
+      "id": "90902740",
+      "theme": "politique"
+    },
+    {
+      "id": "91404960",
+      "theme": "politique"
+    },
+    {
+      "id": "37139374",
+      "theme": "politique"
+    },
+    {
+      "id": "81747025",
+      "theme": "politique"
+    },
+    {
+      "id": "28153686",
+      "theme": "politique"
+    },
+    {
+      "id": "25248051",
+      "theme": "politique"
+    },
+    {
+      "id": "93795181",
+      "theme": "politique"
+    },
+    {
+      "id": "46496185",
+      "theme": "politique"
+    },
+    {
+      "id": "36864847",
+      "theme": "politique"
+    },
+    {
+      "id": "96486259",
+      "theme": "politique"
+    },
+    {
+      "id": "63804040",
+      "theme": "politique"
+    },
+    {
+      "id": "83793037",
+      "theme": "politique"
+    },
+    {
+      "id": "96425280",
+      "theme": "critique_litteraire"
+    },
+    {
+      "id": "49686353",
+      "theme": "critique_litteraire"
+    },
+    {
+      "id": "36962020",
+      "theme": "critique_litteraire"
+    },
+    {
+      "id": "15852515",
+      "theme": "critique_litteraire"
+    },
+    {
+      "id": "82085790",
+      "theme": "critique_litteraire"
+    },
+    {
+      "id": "19718469",
+      "theme": "critique_litteraire"
+    },
+    {
+      "id": "62575273",
+      "theme": "critique_litteraire"
+    },
+    {
+      "id": "27591517",
+      "theme": "critique_litteraire"
+    },
+    {
+      "id": "26240420",
+      "theme": "critique_litteraire"
+    },
+    {
+      "id": "70583147",
+      "theme": "critique_litteraire"
+    },
+    {
+      "id": "84279480",
+      "theme": "critique_litteraire"
+    },
+    {
+      "id": "72709058",
+      "theme": "critique_litteraire"
+    },
+    {
+      "id": "69295264",
+      "theme": "critique_litteraire"
+    },
+    {
+      "id": "84913957",
+      "theme": "critique_litteraire"
+    },
+    {
+      "id": "57192068",
+      "theme": "critique_litteraire"
+    },
+    {
+      "id": "69246413",
+      "theme": "critique_litteraire"
+    },
+    {
+      "id": "80497360",
+      "theme": "critique_litteraire"
+    }
+  ],
+  "test": [
+    {
+      "id": "38475979",
+      "theme": "politique"
+    },
+    {
+      "id": "85931649",
+      "theme": "politique"
+    },
+    {
+      "id": "83919262",
+      "theme": "politique"
+    },
+    {
+      "id": "36024739",
+      "theme": "politique"
+    },
+    {
+      "id": "48514835",
+      "theme": "politique"
+    },
+    {
+      "id": "35140307",
+      "theme": "politique"
+    },
+    {
+      "id": "83069168",
+      "theme": "politique"
+    },
+    {
+      "id": "38069095",
+      "theme": "politique"
+    },
+    {
+      "id": "46369275",
+      "theme": "critique_litteraire"
+    },
+    {
+      "id": "58692909",
+      "theme": "critique_litteraire"
+    },
+    {
+      "id": "80350948",
+      "theme": "critique_litteraire"
+    },
+    {
+      "id": "74971302",
+      "theme": "critique_litteraire"
+    },
+    {
+      "id": "47974702",
+      "theme": "critique_litteraire"
+    },
+    {
+      "id": "58318572",
+      "theme": "critique_litteraire"
+    },
+    {
+      "id": "70759407",
+      "theme": "critique_litteraire"
+    },
+    {
+      "id": "64090319",
+      "theme": "critique_litteraire"
+    }
+  ]
+}
